@@ -210,7 +210,6 @@ namespace Manufacture.Services.Reports
                 ReportViewColumnDto.Text("rep", "Sales Rep"),
                 ReportViewColumnDto.Text("route", "Route"),
                 ReportViewColumnDto.Integer("orders", "Requested", true),
-                ReportViewColumnDto.Integer("loaded", "Loaded", true),
                 ReportViewColumnDto.Integer("sold", "Sold", true),
                 ReportViewColumnDto.Integer("closing", "Closing Stock", true),
                 ReportViewColumnDto.Integer("damaged", "Damaged", true),
@@ -355,7 +354,7 @@ namespace Manufacture.Services.Reports
             var rows = await RouteRepRows(db, ctx, ct);
             return Build(ctx, [
                 ReportViewColumnDto.Text("rep", "Sales Rep"), ReportViewColumnDto.Text("route", "Route"),
-                ReportViewColumnDto.Integer("orders", "Requested", true), ReportViewColumnDto.Integer("loaded", "Loaded", true),
+                ReportViewColumnDto.Integer("orders", "Requested", true),
                 ReportViewColumnDto.Integer("sold", "Sold", true), ReportViewColumnDto.Integer("closing", "Closing Stock", true),
                 ReportViewColumnDto.Integer("damaged", "Damaged", true), ReportViewColumnDto.Money("revenue", "Expected Revenue", true),
                 ReportViewColumnDto.Money("collected", "Collected", true), ReportViewColumnDto.Money("outstanding", "Outstanding", true),

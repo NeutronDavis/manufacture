@@ -22,7 +22,7 @@ namespace Manufacture.Services.Reports
         [
             Define("exec-daily-funnel", "Daily Operating Funnel", "Orders, production, loading, sales, closing stock, damage and customer returns for the selected period.", "Executive", "fa-solid fa-filter", ExecutiveRoles, true, false, false, 30),
             Define("exec-product-line", "Product Line & SKU Performance", "Volume, revenue, production, loading, sales and returns by production category and SKU.", "Executive", "fa-solid fa-boxes-stacked", ExecutiveRoles, true, true, false, 30),
-            Define("exec-rep-performance", "Sales Rep Performance & Cash Variance", "Rep-level requested, loaded, sold, closing stock, damage, revenue, collections and outstanding balance.", "Executive", "fa-solid fa-user-group", SalesRoles, true, true, false, 30),
+            Define("exec-rep-performance", "Sales Rep Performance & Cash Variance", "Rep-level requested, sold, closing stock, damage, revenue, collections and outstanding balance.", "Executive", "fa-solid fa-user-group", SalesRoles, true, true, false, 30),
             Define("exec-revenue-cash-debt", "Revenue-to-Cash-to-Debt Bridge", "Expected revenue against collections, outstanding balances and credit exposure.", "Executive", "fa-solid fa-money-bill-transfer", SalesRoles, false, true, false, 30),
             Define("exec-unit-economics", "Unit Economics / Product Profitability", "Selling price, material cost per unit, actual batch unit cost and product margin.", "Executive", "fa-solid fa-scale-balanced", ExecutiveRoles, true, false, false, 90),
 
@@ -31,7 +31,7 @@ namespace Manufacture.Services.Reports
             Define("sales-customer-ledger", "Customer Sales Ledger / Statement", "Customer order value, payments, balance, returns and net exposure.", "Sales & POS", "fa-solid fa-book-open", SalesRoles, false, false, false, 90),
             Define("sales-ar-ageing", "Accounts Receivable Ageing", "Outstanding customer balances aged from order date.", "Sales & POS", "fa-solid fa-clock", SalesRoles, false, false, false, 90),
             Define("sales-collections", "Collections & Payment-Mode Register", "Payment register with cash, transfer, POS and credit split.", "Sales & POS", "fa-solid fa-hand-holding-dollar", SalesRoles, false, true, false, 30),
-            Define("sales-route-performance", "Sales Rep Route Performance", "Requested, loaded, sold, closing stock, damaged and replacements by route and rep.", "Sales & POS", "fa-solid fa-route", SalesRoles, true, true, false, 30),
+            Define("sales-route-performance", "Sales Rep Route Performance", "Requested, sold, closing stock and damaged quantities by route and rep.", "Sales & POS", "fa-solid fa-route", SalesRoles, true, true, false, 30),
             Define("sales-loading-shortfall", "Ordered vs Loaded", "Requested versus physically loaded quantities and loading shortfall.", "Sales & POS", "fa-solid fa-truck-ramp-box", SalesRoles, true, true, false, 30),
             Define("sales-closing-damage", "Closing Stock & Damage Write-Off", "Good closing stock and damaged quantities written off by rep and product.", "Sales & POS", "fa-solid fa-boxes-packing", SalesRoles, true, true, false, 30),
             Define("sales-customer-returns", "Customer Returns & Replacements", "Prior-sale customer returns, refund value and replacement quantity.", "Sales & POS", "fa-solid fa-rotate-left", SalesRoles, true, true, false, 90),

@@ -381,10 +381,6 @@
                                         <i class="fa-solid fa-scale-balanced text-[11px] w-3.5 text-center"></i>
                                         <span>Sales Reconciliation</span>
                                     </a>
-                                    <a asp-page="/Sales/PosAccounts/Index" class="erp-nav-sub-item @(currentPath.StartsWith("/Sales/PosAccounts") ? "erp-nav-active" : "")">
-                                        <i class="fa-solid fa-shop text-[11px] w-3.5 text-center"></i>
-                                        <span>Supermarket Accounts</span>
-                                    </a>
                                     @if (roleId == (int)UserRole.SuperAdmin)
                                     {
                                         <a asp-page="/Sales/Terminals/Index" class="erp-nav-sub-item @(currentPath.StartsWith("/Sales/Terminals") ? "erp-nav-active" : "")">
