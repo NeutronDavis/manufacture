@@ -62,14 +62,6 @@
         </div>
     </div>
 
-    @if (TempData["SuccessMessage"] is string success)
-    {
-        <div class="alert alert-success rounded-2xl text-sm font-semibold no-print">@success</div>
-    }
-    @if (TempData["ErrorMessage"] is string error)
-    {
-        <div class="alert alert-error rounded-2xl text-sm font-semibold no-print">@error</div>
-    }
 
     @if (isAdvancePreOrder)
     {

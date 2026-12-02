@@ -17,7 +17,8 @@ namespace Manufacture.Pages.Sales.Orders
         }
 
         public Order Order { get; set; } = new();
-        public List<SalesRepProfile> SalesReps { get; set; } = new();
+        public List<PosTerminal> Terminals { get; set; } = new();
+        public HashSet<int> ActiveSalesRepEmployeeIds { get; set; } = new();
         public int UserRoleId { get; set; }
         public bool IsProductionManager =>
             UserRoleId == (int)UserRole.ProductionManager;
@@ -28,13 +29,13 @@ namespace Manufacture.Pages.Sales.Orders
             UserRoleId == (int)UserRole.SuperAdmin;
         public bool IsOrderOpen => IsOpenStatus(Order.Status);
         public bool CanAcceptOrder => IsSalesRep && IsOrderOpen && Order.SalesRepId is null;
-        public bool CanAssignRep => IsSuperAdmin && IsOrderOpen && Order.SalesRepId is null;
+        public bool CanAssignTerminal => IsSuperAdmin && IsOrderOpen;
 
         [BindProperty]
         public OrderPaymentInputDto PaymentInput { get; set; } = new() { PaymentMethod = "Cash" };
 
         [BindProperty]
-        public int? SelectedSalesRepId { get; set; }
+        public int? SelectedTerminalId { get; set; }
 
         public async Task<IActionResult> OnGetAsync(int id, CancellationToken cancellationToken = default)
         {
@@ -50,20 +51,29 @@ namespace Manufacture.Pages.Sales.Orders
             Order = order;
             PaymentInput.OrderId = order.Id;
             PaymentInput.Amount = Math.Max(0m, order.BalanceDue);
-            SalesReps = IsSuperAdmin
-                ? await _salesService.GetSalesRepsAsync(cancellationToken: cancellationToken)
-                : new List<SalesRepProfile>();
-            SelectedSalesRepId = order.SalesRepId;
+
+            if (IsSuperAdmin)
+            {
+                Terminals = await _salesService.GetTerminalsAsync(cancellationToken: cancellationToken);
+                var reps = await _salesService.GetSalesRepsAsync(cancellationToken: cancellationToken);
+                ActiveSalesRepEmployeeIds = reps
+                    .Where(r => r.EmployeeId.HasValue)
+                    .Select(r => r.EmployeeId!.Value)
+                    .ToHashSet();
+                SelectedTerminalId = order.PosTerminalId
+                    ?? Terminals.FirstOrDefault(t => t.TerminalCode == order.PosTerminalCode)?.Id;
+            }
+
             return Page();
         }
 
-        public async Task<IActionResult> OnPostAssignRepAsync(int id, int? selectedSalesRepId, CancellationToken cancellationToken = default)
+        public async Task<IActionResult> OnPostAssignTerminalAsync(int id, int? selectedTerminalId, CancellationToken cancellationToken = default)
         {
             LoadRole();
 
             if (!IsSuperAdmin)
             {
-                TempData["ErrorMessage"] = "Only a Super Admin can assign a sales representative.";
+                TempData["ErrorMessage"] = "Only a Super Admin can assign a POS terminal.";
                 return RedirectToPage(new { id });
             }
 
@@ -80,24 +90,26 @@ namespace Manufacture.Pages.Sales.Orders
                 return RedirectToPage(new { id });
             }
 
-            if (order.SalesRepId.HasValue)
+            if (!selectedTerminalId.HasValue || selectedTerminalId.Value <= 0)
             {
-                TempData["ErrorMessage"] = "This order already has an assigned sales representative.";
-                return RedirectToPage(new { id });
-            }
-
-            if (!selectedSalesRepId.HasValue || selectedSalesRepId.Value <= 0)
-            {
-                TempData["ErrorMessage"] = "Select a sales representative to assign.";
+                TempData["ErrorMessage"] = "Select a POS terminal to assign.";
                 return RedirectToPage(new { id });
             }
 
             try
             {
-                var assigned = await _salesService.AssignOrderSalesRepAsync(id, selectedSalesRepId, cancellationToken);
-                TempData[assigned ? "SuccessMessage" : "ErrorMessage"] = assigned
-                    ? "Sales representative assigned to this order."
-                    : "Order could not be assigned.";
+                var assigned = await _salesService.AssignOrderToTerminalAsync(id, selectedTerminalId.Value, cancellationToken);
+                if (assigned)
+                {
+                    var terminal = await _salesService.GetTerminalAsync(selectedTerminalId.Value, cancellationToken);
+                    TempData["SuccessMessage"] = terminal == null
+                        ? "Order assigned to the selected POS terminal."
+                        : $"Order assigned to POS {terminal.TerminalCode} ({terminal.AssignedEmployeeName}).";
+                }
+                else
+                {
+                    TempData["ErrorMessage"] = "Order could not be assigned.";
+                }
             }
             catch (InvalidOperationException ex)
             {
@@ -145,10 +157,17 @@ namespace Manufacture.Pages.Sales.Orders
                 return RedirectToPage(new { id });
             }
 
-            var accepted = await _salesService.AssignOrderSalesRepAsync(id, currentRep.Id, cancellationToken);
-            TempData[accepted ? "SuccessMessage" : "ErrorMessage"] = accepted
-                ? $"Order {order.OrderNumber} accepted and assigned to you."
-                : "This order is no longer available to accept.";
+            try
+            {
+                var accepted = await _salesService.AcceptOrderForSalesRepAsync(id, currentRep.Id, cancellationToken);
+                TempData[accepted ? "SuccessMessage" : "ErrorMessage"] = accepted
+                    ? $"Order {order.OrderNumber} accepted and assigned to you."
+                    : "This order is no longer available to accept.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["ErrorMessage"] = ex.Message;
+            }
 
             return RedirectToPage(new { id });
         }

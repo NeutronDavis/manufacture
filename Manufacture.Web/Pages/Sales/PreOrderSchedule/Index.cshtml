@@ -180,15 +180,6 @@
                                         <a asp-page="/Sales/PreOrderSchedule/Details" asp-route-id="@o.Id" class="btn btn-xs btn-ghost rounded-lg gap-1 font-semibold" title="Open pre-order details">
                                             <i class="fa-solid fa-eye text-[10px]"></i> Details
                                         </a>
-                                        @if (o.StockDeductedAt == null && o.Status != OrderStatus.Cancelled)
-                                        {
-                                            <form method="post" asp-page="/Sales/Orders/Receipt" asp-page-handler="PrintAndDeduct">
-                                                <input type="hidden" name="id" value="@o.Id" />
-                                                <button type="submit" class="btn btn-xs btn-primary rounded-lg gap-1 font-bold">
-                                                    <i class="fa-solid fa-boxes-stacked text-[10px]"></i> Collect &amp; Deduct
-                                                </button>
-                                            </form>
-                                        }
                                     </div>
                                 </td>
                             </tr>

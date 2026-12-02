@@ -560,48 +560,118 @@ namespace Manufacture.Services
             return MapOrder(order);
         }
 
-        public async Task<bool> AssignOrderSalesRepAsync(
+        public async Task<bool> AssignOrderToTerminalAsync(
             int orderId,
-            int? salesRepId,
+            int terminalId,
             CancellationToken cancellationToken = default)
         {
             var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
-            if (order == null)
+            if (order == null || IsClosedOrder(order.Status))
             {
                 return false;
             }
 
-            // Only an open, unassigned order can receive a rep. Dispatched and
-            // cancelled orders are closed, and reassignment is not part of this
-            // workflow (the UI only offers assignment while the order is unassigned).
-            if (order.SalesRepId.HasValue)
+            var terminal = await _db.PosTerminals
+                .Include(t => t.AssignedEmployee)
+                .Include(t => t.ProductRepository)
+                .FirstOrDefaultAsync(t => t.Id == terminalId && t.IsActive, cancellationToken)
+                ?? throw new InvalidOperationException("Select an active POS terminal.");
+
+            if (!terminal.AssignedEmployeeId.HasValue)
             {
-                return false;
+                throw new InvalidOperationException($"POS {terminal.TerminalCode} has no employee assigned.");
             }
 
-            if (order.Status == (int)OrderStatus.Completed
-                || order.Status == (int)OrderStatus.Dispatched
-                || order.Status == (int)OrderStatus.Cancelled)
-            {
-                return false;
-            }
+            var rep = await _db.SalesReps
+                .FirstOrDefaultAsync(r => r.EmployeeId == terminal.AssignedEmployeeId.Value && r.IsActive, cancellationToken)
+                ?? throw new InvalidOperationException(
+                    $"POS {terminal.TerminalCode} is not linked to an active sales representative.");
 
-            if (!salesRepId.HasValue || salesRepId.Value <= 0)
-            {
-                return false;
-            }
+            EnsureTerminalRepository(terminal);
 
-            var rep = await _db.SalesReps.FirstOrDefaultAsync(r => r.Id == salesRepId.Value && r.IsActive, cancellationToken);
-            if (rep == null)
-            {
-                throw new InvalidOperationException("Select a valid active sales representative.");
-            }
-
-            order.SalesRepId = rep.Id;
-            order.SalesRepName = rep.FullName;
-            order.UpdatedAt = DateTime.UtcNow;
+            ApplyTerminalAssignment(order, rep, terminal);
             await _db.SaveChangesAsync(cancellationToken);
             return true;
+        }
+
+        public async Task<bool> AcceptOrderForSalesRepAsync(
+            int orderId,
+            int salesRepId,
+            CancellationToken cancellationToken = default)
+        {
+            var order = await _db.Orders.FirstOrDefaultAsync(o => o.Id == orderId, cancellationToken);
+            if (order == null || IsClosedOrder(order.Status) || order.SalesRepId.HasValue)
+            {
+                return false;
+            }
+
+            var rep = await _db.SalesReps
+                .FirstOrDefaultAsync(r => r.Id == salesRepId && r.IsActive, cancellationToken)
+                ?? throw new InvalidOperationException("Your sales rep login is not linked to an active sales representative profile.");
+
+            if (!rep.EmployeeId.HasValue)
+            {
+                throw new InvalidOperationException(
+                    "Your sales representative profile has no employee record. Ask an administrator to link one.");
+            }
+
+            var terminals = await _db.PosTerminals
+                .Include(t => t.ProductRepository)
+                .Where(t => t.IsActive && t.AssignedEmployeeId == rep.EmployeeId.Value)
+                .OrderBy(t => t.TerminalCode)
+                .ToListAsync(cancellationToken);
+
+            if (terminals.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "No POS terminal is assigned to you. Ask an administrator to assign one.");
+            }
+
+            var terminal = terminals.FirstOrDefault(t => t.Id == rep.PosTerminalId) ?? terminals[0];
+            EnsureTerminalRepository(terminal);
+
+            ApplyTerminalAssignment(order, rep, terminal);
+            await _db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+
+        private static bool IsClosedOrder(int status) =>
+            status == (int)OrderStatus.Completed
+            || status == (int)OrderStatus.Dispatched
+            || status == (int)OrderStatus.Cancelled;
+
+        private static void EnsureTerminalRepository(PosTerminalEntity terminal)
+        {
+            if (!terminal.ProductRepositoryId.HasValue)
+            {
+                throw new InvalidOperationException(
+                    $"POS {terminal.TerminalCode} has no product repository linked.");
+            }
+
+            if (terminal.ProductRepository == null)
+            {
+                throw new InvalidOperationException(
+                    $"The product repository linked to POS {terminal.TerminalCode} was not found.");
+            }
+
+            if (!terminal.ProductRepository.IsActive)
+            {
+                throw new InvalidOperationException(
+                    $"The product repository linked to POS {terminal.TerminalCode} is inactive.");
+            }
+        }
+
+        private static void ApplyTerminalAssignment(
+            OrderEntity order,
+            SalesRepEntity rep,
+            PosTerminalEntity terminal)
+        {
+            order.SalesRepId = rep.Id;
+            order.SalesRepName = rep.FullName;
+            order.PosTerminalId = terminal.Id;
+            order.PosTerminalCode = terminal.TerminalCode;
+            order.ProductRepositoryId = terminal.ProductRepositoryId;
+            order.UpdatedAt = DateTime.UtcNow;
         }
 
         public async Task<bool> DeductAndCompleteOrderAsync(
@@ -1661,6 +1731,7 @@ namespace Manufacture.Services
                 SalesRepId = order.SalesRepId,
                 SalesRepUserId = order.SalesRep?.UserId,
                 SalesRepName = order.SalesRepName,
+                PosTerminalId = order.PosTerminalId,
                 PosTerminalCode = order.PosTerminalCode,
                 BookedByType = (OrderBookedByType)order.BookedByType,
                 CreatedByUserId = order.CreatedByUserId,

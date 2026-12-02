@@ -61,7 +61,7 @@ namespace Manufacture.Models.DTOs
 
         public DateTime ProductionDate { get; set; } = DateTime.UtcNow;
 
-        public string Notes { get; set; } = string.Empty;
+        public string? Notes { get; set; } = string.Empty;
 
         public List<ProductionBatchLineInputDto> Lines { get; set; } = new();
     }

@@ -102,7 +102,8 @@ namespace Manufacture.Pages.Production.Repositories
             {
                 TransferInput.FromRepositoryId = id;
                 await _repositoryService.TransferStockAsync(TransferInput, HttpContext.Session.GetString("UserName") ?? "Admin", cancellationToken);
-                TempData["SuccessMessage"] = "Stock transferred. Both repository balances were updated.";
+                var lineCount = TransferInput.Lines?.Count ?? 0;
+                TempData["SuccessMessage"] = $"Stock transferred for {lineCount} product(s). Both repository balances were updated.";
                 return RedirectToPage(new { id });
             }
             catch (InvalidOperationException ex)
@@ -145,6 +146,10 @@ namespace Manufacture.Pages.Production.Repositories
 
             AdjustInput.RepositoryId = id;
             TransferInput.FromRepositoryId = id;
+            if (TransferInput.Lines.Count == 0)
+            {
+                TransferInput.Lines.Add(new TransferStockLineInputDto());
+            }
         }
 
         private Task<bool> CanEditAsync()

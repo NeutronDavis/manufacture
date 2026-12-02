@@ -3,7 +3,6 @@
 @{
     ViewData["Title"] = "Production Batches";
 
-    var totalCostSum = Model.Batches.Sum(b => b.TotalBatchCost);
     var totalActualUnits = Model.Batches.Sum(b => b.ActualQuantity);
     var totalTargetUnits = Model.Batches.Sum(b => b.TargetQuantity);
     var completedBatches = Model.Batches.Count(b => b.Status == Manufacture.Models.Domain.BatchStatus.Completed);
@@ -25,7 +24,7 @@
                 <i class="fa-solid fa-layer-group text-primary"></i> Production Batches
             </h1>
             <p class="text-xs opacity-70 mt-0.5">
-                Review all production runs, material costs, yield variance, and shift output.
+                Review all production runs, yield variance, and shift output.
             </p>
         </div>
         <div>
@@ -53,12 +52,6 @@
             <div class="stat-title text-[10px] uppercase font-bold opacity-60">Yield Compliance</div>
             <div class="stat-value text-2xl font-black font-mono text-warning" id="kpiYieldCompliance">@overallYieldCompliance.ToString("F1")%</div>
             <div class="stat-desc opacity-70" id="kpiYieldDesc">Target: @totalTargetUnits.ToString("N0") • Net: @((totalActualUnits - totalTargetUnits).ToString("+0;-0;0")) units</div>
-        </div>
-        <div class="stat p-5">
-            <div class="stat-figure text-base-content text-2xl"><i class="fa-solid fa-wallet"></i></div>
-            <div class="stat-title text-[10px] uppercase font-bold opacity-60">Total Material Cost</div>
-            <div class="stat-value text-2xl font-black font-mono text-base-content" id="kpiTotalCost">₦@totalCostSum.ToString("N0")</div>
-            <div class="stat-desc opacity-70" id="kpiCostDesc">Raw material expenditure</div>
         </div>
     </div>
 
@@ -168,7 +161,6 @@
                                 data-category="@(batch.ProductionCategoryId?.ToString() ?? "")"
                                 data-date="@batch.ProductionDate.ToString("yyyy-MM-dd")"
                                 data-status="@batch.Status.ToString()"
-                                data-cost="@batch.TotalBatchCost"
                                 data-actual="@batch.ActualQuantity"
                                 data-target="@batch.TargetQuantity"
                                 data-search="@batch.BatchNumber.ToLower() @batch.ProductSummary.ToLower() @batch.BakerInCharge.ToLower() @batch.Shift.ToLower() @categoryName.ToLower() @batch.Status.ToString().ToLower()">
@@ -264,13 +256,6 @@
 
 @section Scripts {
 <script>
-    function naira(v, d) {
-        const dec = d === undefined ? 2 : d;
-        return '₦' + (v || 0).toLocaleString('en-US', {
-            minimumFractionDigits: dec, maximumFractionDigits: dec
-        });
-    }
-
     let selectedCategory = 'ALL';
     let selectedDatePeriod = 'all';
     let currentPage = 1;
@@ -338,14 +323,13 @@
         const matchedRows = [];
         const categoryCounts = { ALL: 0 };
 
-        let totalCost = 0, totalActual = 0, totalTarget = 0, completedCount = 0, inRunCount = 0;
+        let totalActual = 0, totalTarget = 0, completedCount = 0, inRunCount = 0;
 
         rows.forEach(row => {
             const cat = row.getAttribute('data-category') || '';
             const rowDate = row.getAttribute('data-date') || '';
             const status = row.getAttribute('data-status') || '';
             const searchData = row.getAttribute('data-search') || '';
-            const cost = parseFloat(row.getAttribute('data-cost')) || 0;
             const actual = parseInt(row.getAttribute('data-actual')) || 0;
             const target = parseInt(row.getAttribute('data-target')) || 0;
 
@@ -373,7 +357,6 @@
 
             if (catMatch && statusMatch && searchMatch) {
                 matchedRows.push(row);
-                totalCost += cost;
                 totalActual += actual;
                 totalTarget += target;
                 if (status === 'Completed') completedCount++;
@@ -404,11 +387,6 @@
             const diff = totalActual - totalTarget;
             kpiYieldDesc.innerText = `Target: ${totalTarget.toLocaleString()} • Net: ${diff > 0 ? '+' : ''}${diff} units`;
         }
-        const kpiCost = document.getElementById('kpiTotalCost');
-        const kpiCostDesc = document.getElementById('kpiCostDesc');
-        if (kpiCost) kpiCost.innerText = naira(totalCost, 0);
-        if (kpiCostDesc) kpiCostDesc.innerText = `Across ${matchedRows.length} production runs`;
-
         const visibleCountEl = document.getElementById('visibleRowCount');
         if (visibleCountEl) visibleCountEl.innerText = `${matchedRows.length} Batches`;
 

@@ -280,6 +280,33 @@ public sealed class ProductRepositoryService : IProductRepositoryService
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<List<StockProductOptionDto>> GetStockedProductOptionsAsync(CancellationToken cancellationToken = default)
+    {
+        var rows = await _db.ProductRepositoryStocks
+            .AsNoTracking()
+            .Include(s => s.Recipe)
+            .Where(s => s.Recipe.IsActive)
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(s => s.RecipeId)
+            .Select(g =>
+            {
+                var recipe = g.First().Recipe;
+                return new StockProductOptionDto
+                {
+                    RecipeId = recipe.Id,
+                    Name = recipe.Name,
+                    Code = recipe.Code,
+                    OutputUnit = recipe.OutputUnit,
+                    SellingPrice = recipe.SellingPrice,
+                    AvailableQuantity = g.Sum(s => s.QuantityOnHand)
+                };
+            })
+            .OrderBy(p => p.Name)
+            .ToList();
+    }
+
     public async Task AdjustStockAsync(AdjustStockInputDto dto, string performedBy, CancellationToken cancellationToken = default)
     {
         if (dto.NewQuantity < 0m)
@@ -328,18 +355,35 @@ public sealed class ProductRepositoryService : IProductRepositoryService
             throw new InvalidOperationException("Choose two different repositories.");
         }
 
-        if (dto.Quantity <= 0m)
+        var lines = dto.Lines ?? new List<TransferStockLineInputDto>();
+        if (lines.Count == 0)
         {
-            throw new InvalidOperationException("Transfer quantity must be greater than zero.");
+            throw new InvalidOperationException("Add at least one product to transfer.");
         }
 
+        if (lines.Any(l => l.RecipeId <= 0 || l.Quantity <= 0m))
+        {
+            throw new InvalidOperationException("Each transfer line needs a product and a quantity greater than zero.");
+        }
+
+        if (lines.Select(l => l.RecipeId).Distinct().Count() != lines.Count)
+        {
+            throw new InvalidOperationException("Each product can only appear once in a transfer.");
+        }
+
+        var notes = dto.Notes?.Trim() ?? string.Empty;
         var referenceNumber = $"TRF-{DateTime.UtcNow:yyyyMMddHHmmss}-{Random.Shared.Next(100, 999)}";
 
-        await _ledger.ApplyAsync(dto.FromRepositoryId, dto.RecipeId, ProductStockMovementType.TransferOut,
-            dto.Quantity, "Transfer", null, referenceNumber, performedBy, dto.Notes, cancellationToken);
-        await _ledger.ApplyAsync(dto.ToRepositoryId, dto.RecipeId, ProductStockMovementType.TransferIn,
-            dto.Quantity, "Transfer", null, referenceNumber, performedBy, dto.Notes, cancellationToken);
+        foreach (var line in lines)
+        {
+            await _ledger.ApplyAsync(dto.FromRepositoryId, line.RecipeId, ProductStockMovementType.TransferOut,
+                line.Quantity, "Transfer", null, referenceNumber, performedBy, notes, cancellationToken);
+            await _ledger.ApplyAsync(dto.ToRepositoryId, line.RecipeId, ProductStockMovementType.TransferIn,
+                line.Quantity, "Transfer", null, referenceNumber, performedBy, notes, cancellationToken);
+        }
 
+        // All lines are applied in memory first, so a failure on any line leaves the
+        // database untouched. A single save keeps the whole transfer all-or-nothing.
         await _db.SaveChangesAsync(cancellationToken);
     }
 

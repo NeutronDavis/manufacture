@@ -1,5 +1,6 @@
 using Manufacture.Library.Interfaces;
 using Manufacture.Models.Domain;
+using Manufacture.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -32,6 +33,19 @@ namespace Manufacture.Pages.Sales.Orders
 
         public async Task<IActionResult> OnPostPrintAndDeductAsync(int id, CancellationToken cancellationToken = default)
         {
+            var roleId = HttpContext.Session.GetRoleId();
+            if (roleId == (int)UserRole.Customer)
+            {
+                TempData["ErrorMessage"] = "Stock deduction is handled by sales staff.";
+                return RedirectToPage("/Sales/PreOrderSchedule/Index");
+            }
+
+            if (roleId == (int)UserRole.ProductionManager)
+            {
+                TempData["ErrorMessage"] = "Production Managers cannot deduct stock.";
+                return RedirectToPage("/Sales/Orders/Index");
+            }
+
             try
             {
                 var actor = HttpContext.Session.GetString("UserName") ?? "Sales";

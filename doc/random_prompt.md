@@ -402,3 +402,24 @@ Swapping to the Development environment displays detailed information about the 
 The Development environment shouldn't be enabled for deployed applications. It can result in displaying sensitive information from exceptions to end users. For local debugging, enable the Development environment by setting the ASPNETCORE_ENVIRONMENT environment variable to Development and restarting the app.
 
 First im using docker to host this application aon render, how do i enable developer mood
+
+### Update
+
+- in the `/Production/Repositories/Details` page, the `Transfer Stock` form should be able to sellect multiple `Product` for transfer
+- in the `/Production/Batches/Create` page, the `Notes` field should not be requiered 
+- in the `/Production/Batches` page, remove the moneytory valy KPI `Total Material Cost`
+
+- in the /Sales/Orders/Create page , as a Customer, the customer user should see all the product accross all the repository when sellecting a product in the `Search Product` field
+- purpulate the remove the `Amount Paid (₦)` field with the total ammount of the item but remove the `Discount (₦)` and the `Amount Paid (₦)` field for Customer users
+
+- as a cutomer when creating a pre-order there is no teminal or salses rep linked to taht order, any salse rep can accept the order at the `/Orders/Details` page in the `Sales Rep Assignment` section, when a sales rep accept the order or as an admin when they assing a salse rep to the order
+- the it should assign the Terminal asigend to the selected salse rep to that order so when printing a recept a deduction will hapen at the repository were the terminal is assigned to
+
+- for get about the first request 
+note this: at the `/Orders/Details` page for the admin, ill like the admin to see list of POS(name of the sales rep employee asign to it). this will help solve the problem such that when the admin user select one it will do two thing, update the Order table with the `SalesRepId,SalesRepName,PosTerminalId,PosTerminalCode,ProductRepositoryId`
+- note we will be using the `AssignedEmployeeId` to drill down and get the employee sales reb name
+- but for a sales rep, the seles rep should keep seeing the Accept order button, when cliked, it should get the terminal where that sales rep is assigned to an update the order `SalesRepId,SalesRepName,PosTerminalId,PosTerminalCode,ProductRepositoryId`
+
+- in the `/Sales/PreOrderSchedule` page , the customer should not see the `Collect & Deduct` button on any any oder
+- in the `/Sales/Orders/Details/` page, remove the `Complete Sale & Deduction` button
+- in the `/Dashboard` page , for a Customer user, the order list in the  `Daily Standing Pre-Orders` section should be clikable, and when it's been cliked, it should take the customer user to the `/Sales/PreOrderSchedule/Details` of that oder 

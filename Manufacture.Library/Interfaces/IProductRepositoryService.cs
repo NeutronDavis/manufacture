@@ -17,6 +17,7 @@ namespace Manufacture.Library.Interfaces
         Task<ProductRepositoryStockDto> AddOrUpdateStockItemAsync(int repositoryId, int recipeId, decimal quantity, decimal threshold, CancellationToken cancellationToken = default);
         Task<List<StockProductOptionDto>> GetProductsForRepositoryAsync(int repositoryId, CancellationToken cancellationToken = default);
         Task<List<StockProductOptionDto>> GetAllProductOptionsAsync(CancellationToken cancellationToken = default);
+        Task<List<StockProductOptionDto>> GetStockedProductOptionsAsync(CancellationToken cancellationToken = default);
 
         Task AdjustStockAsync(AdjustStockInputDto dto, string performedBy, CancellationToken cancellationToken = default);
         Task TransferStockAsync(TransferStockInputDto dto, string performedBy, CancellationToken cancellationToken = default);

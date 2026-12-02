@@ -1,8 +1,12 @@
 @page "{id:int}"
+@using System.Text.Json
 @using Manufacture.Models.DTOs
 @model Manufacture.Pages.Production.Repositories.DetailsModel
 @{
     ViewData["Title"] = Model.Repository.Name;
+    var stockJson = JsonSerializer.Serialize(Model.Stock.ToDictionary(
+        s => s.RecipeId,
+        s => new { available = s.QuantityOnHand, unit = s.OutputUnit }));
 }
 
 <div class="space-y-6 w-full">
@@ -190,27 +194,54 @@
                                     }
                                 </select>
                             </label>
+                            @if (Model.Stock.Count == 0)
+                            {
+                                <p class="text-[11px] opacity-60">No products available to transfer.</p>
+                            }
+                            else
+                            {
+                                <div class="space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[10px] font-bold uppercase opacity-60">Products</span>
+                                        <button type="button" id="addTransferLine" class="btn btn-xs btn-outline rounded-lg font-bold">
+                                            <i class="fa-solid fa-plus text-[10px]"></i> Add Product
+                                        </button>
+                                    </div>
+                                    <div id="transferLines" class="space-y-2">
+                                        @for (var i = 0; i < Model.TransferInput.Lines.Count; i++)
+                                        {
+                                            var line = Model.TransferInput.Lines[i];
+                                            <div class="transfer-line-row rounded-xl border border-base-300 p-2 space-y-2">
+                                                <div class="flex items-start gap-2">
+                                                    <label class="form-control flex-1 min-w-0">
+                                                        <select name="TransferInput.Lines[@i].RecipeId" class="select select-sm select-bordered rounded-xl w-full transfer-product-select" required>
+                                                            <option value="">Select product…</option>
+                                                            @foreach (var item in Model.Stock)
+                                                            {
+                                                                <option value="@item.RecipeId" selected="@(item.RecipeId == line.RecipeId)">@item.ProductName — @item.QuantityOnHand.ToString("N0") @item.OutputUnit available</option>
+                                                            }
+                                                        </select>
+                                                    </label>
+                                                    <button type="button" class="btn btn-xs btn-ghost text-error remove-transfer-line" title="Remove product">✕</button>
+                                                </div>
+                                                <div class="flex items-center gap-2">
+                                                    <label class="form-control w-24 shrink-0">
+                                                        <input type="number" min="0.001" step="0.001" name="TransferInput.Lines[@i].Quantity"
+                                                               value="@(line.Quantity > 0m ? line.Quantity.ToString("0.###") : string.Empty)"
+                                                               class="input input-sm input-bordered rounded-xl text-right font-mono transfer-quantity" required />
+                                                    </label>
+                                                    <div class="text-[10px] opacity-60 transfer-available">Available —</div>
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                            }
                             <label class="form-control">
-                                <span class="label-text text-[10px] font-bold uppercase opacity-60">Product</span>
-                                <select asp-for="TransferInput.RecipeId" class="select select-sm select-bordered rounded-xl" required>
-                                    <option value="">Select product…</option>
-                                    @foreach (var item in Model.Stock)
-                                    {
-                                        <option value="@item.RecipeId">@item.ProductName — @item.QuantityOnHand.ToString("N0") available</option>
-                                    }
-                                </select>
+                                <span class="label-text text-[10px] font-bold uppercase opacity-60">Notes</span>
+                                <input asp-for="TransferInput.Notes" class="input input-sm input-bordered rounded-xl" placeholder="Optional transfer note" />
                             </label>
-                            <div class="grid grid-cols-2 gap-2">
-                                <label class="form-control">
-                                    <span class="label-text text-[10px] font-bold uppercase opacity-60">Quantity</span>
-                                    <input asp-for="TransferInput.Quantity" type="number" min="0.001" step="0.001" class="input input-sm input-bordered rounded-xl text-right font-mono" required />
-                                </label>
-                                <label class="form-control">
-                                    <span class="label-text text-[10px] font-bold uppercase opacity-60">Notes</span>
-                                    <input asp-for="TransferInput.Notes" class="input input-sm input-bordered rounded-xl" placeholder="Transfer note" />
-                                </label>
-                            </div>
-                            <button type="submit" class="btn btn-sm btn-neutral rounded-xl w-full font-bold">Transfer</button>
+                            <button type="submit" class="btn btn-sm btn-neutral rounded-xl w-full font-bold" disabled="@(Model.Stock.Count == 0)">Transfer</button>
                         </form>
                     </div>
                 </div>
@@ -218,3 +249,64 @@
         </div>
     </div>
 </div>
+
+@section Scripts {
+    <script>
+        const transferStock = @Html.Raw(stockJson);
+
+        function reindexTransferRows() {
+            document.querySelectorAll('#transferLines .transfer-line-row').forEach((row, index) => {
+                row.querySelectorAll('select, input').forEach(input => {
+                    if (!input.name) return;
+                    input.name = input.name.replace(/Lines\[\d+\]/, `Lines[${index}]`);
+                });
+            });
+        }
+
+        function updateTransferRow(row) {
+            const select = row.querySelector('.transfer-product-select');
+            const quantity = row.querySelector('.transfer-quantity');
+            const hint = row.querySelector('.transfer-available');
+            const info = transferStock[select.value];
+
+            if (!info) {
+                hint.textContent = 'Available —';
+                quantity.removeAttribute('max');
+                return;
+            }
+
+            hint.textContent = `Available: ${Number(info.available || 0).toLocaleString()} ${info.unit || 'units'}`;
+            if (Number(info.available) > 0) {
+                quantity.max = info.available;
+            } else {
+                quantity.removeAttribute('max');
+            }
+        }
+
+        function wireTransferRow(row) {
+            row.querySelector('.transfer-product-select').addEventListener('change', () => updateTransferRow(row));
+            row.querySelector('.remove-transfer-line').addEventListener('click', () => {
+                if (document.querySelectorAll('#transferLines .transfer-line-row').length <= 1) return;
+                row.remove();
+                reindexTransferRows();
+            });
+            updateTransferRow(row);
+        }
+
+        document.querySelectorAll('#transferLines .transfer-line-row').forEach(wireTransferRow);
+
+        const addTransferLine = document.getElementById('addTransferLine');
+        if (addTransferLine) {
+            addTransferLine.addEventListener('click', () => {
+                const template = document.querySelector('#transferLines .transfer-line-row');
+                if (!template) return;
+                const clone = template.cloneNode(true);
+                clone.querySelector('.transfer-product-select').value = '';
+                clone.querySelector('.transfer-quantity').value = '';
+                document.getElementById('transferLines').appendChild(clone);
+                reindexTransferRows();
+                wireTransferRow(clone);
+            });
+        }
+    </script>
+}

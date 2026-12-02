@@ -428,8 +428,8 @@
                 <a asp-page="/Sales/Orders/Create" class="btn btn-neutral flex-1 rounded-xl font-bold py-3 text-xs shadow-xs">
                     <i class="fa-solid fa-cash-register"></i> Open POS Checkout Terminal
                 </a>
-                <a asp-page="/Sales/PreOrderSchedule/Index" class="btn btn-outline border-base-300 flex-1 rounded-xl font-bold py-3 text-xs">
-                    <i class="fa-solid fa-clock-rotate-left"></i> Book Next-Day Pre-Order
+                <a asp-page="/Sales/Orders/Index" class="btn btn-outline border-base-300 flex-1 rounded-xl font-bold py-3 text-xs">
+                    <i class="fa-solid fa-list-check"></i> View All Orders
                 </a>
             </div>
 
@@ -483,7 +483,9 @@
                     <div class="space-y-2">
                         @foreach (var preOrder in Model.DailyStandingPreOrders)
                         {
-                            <div class="p-3 rounded-xl bg-base-200/60 border border-base-300 flex items-center justify-between gap-3 text-xs">
+                            <a asp-page="/Sales/PreOrderSchedule/Details" asp-route-id="@preOrder.Id"
+                               title="Open pre-order details"
+                               class="p-3 rounded-xl bg-base-200/60 border border-base-300 hover:bg-base-200 transition-colors flex items-center justify-between gap-3 text-xs">
                                 <div>
                                     <div class="font-mono font-bold text-primary">@preOrder.OrderNumber</div>
                                     <div class="font-semibold">@preOrder.CustomerName</div>
@@ -493,7 +495,7 @@
                                     <div class="font-mono font-bold">₦@preOrder.TotalAmount.ToString("N0")</div>
                                     <span class="badge badge-warning badge-xs font-bold">@preOrder.Status</span>
                                 </div>
-                            </div>
+                            </a>
                         }
                     </div>
                 }

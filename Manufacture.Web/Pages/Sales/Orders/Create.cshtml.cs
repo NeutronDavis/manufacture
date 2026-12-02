@@ -258,18 +258,9 @@ namespace Manufacture.Pages.Sales.Orders
             }
         }
 
-        private async Task<List<StockProductOptionDto>> GetAllProductsAsync(CancellationToken cancellationToken)
+        private Task<List<StockProductOptionDto>> GetAllProductsAsync(CancellationToken cancellationToken)
         {
-            var recipes = await _salesService.GetSellableProductsAsync(cancellationToken);
-            return recipes.Select(r => new StockProductOptionDto
-            {
-                RecipeId = r.Id,
-                Name = r.Name,
-                Code = r.Code,
-                OutputUnit = r.OutputUnit,
-                SellingPrice = r.SellingPrice,
-                AvailableQuantity = 0
-            }).ToList();
+            return _repositoryService.GetStockedProductOptionsAsync(cancellationToken);
         }
 
         private async Task ReloadAsync(CancellationToken cancellationToken)

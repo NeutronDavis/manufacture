@@ -48,7 +48,9 @@ namespace Manufacture.Library.Interfaces
             int? currentUserRoleId = null,
             CancellationToken cancellationToken = default);
 
-        Task<bool> AssignOrderSalesRepAsync(int orderId, int? salesRepId, CancellationToken cancellationToken = default);
+        Task<bool> AssignOrderToTerminalAsync(int orderId, int terminalId, CancellationToken cancellationToken = default);
+
+        Task<bool> AcceptOrderForSalesRepAsync(int orderId, int salesRepId, CancellationToken cancellationToken = default);
 
         Task<bool> DeductAndCompleteOrderAsync(int orderId, string performedBy, CancellationToken cancellationToken = default);
 

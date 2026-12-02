@@ -123,14 +123,19 @@ namespace Manufacture.Models.DTOs
         [Range(1, int.MaxValue)]
         public int ToRepositoryId { get; set; }
 
+        public List<TransferStockLineInputDto> Lines { get; set; } = new();
+
+        [MaxLength(300)]
+        public string? Notes { get; set; } = string.Empty;
+    }
+
+    public class TransferStockLineInputDto
+    {
         [Range(1, int.MaxValue)]
         public int RecipeId { get; set; }
 
         [Range(0.001, 1000000)]
         public decimal Quantity { get; set; }
-
-        [MaxLength(300)]
-        public string Notes { get; set; } = string.Empty;
     }
 
     public class AdjustStockInputDto

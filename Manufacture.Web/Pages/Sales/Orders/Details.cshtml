@@ -25,15 +25,6 @@
                 <a asp-page="/Sales/Orders/Receipt" asp-route-id="@order.Id" class="btn btn-sm btn-outline rounded-xl text-xs font-semibold gap-1.5">
                     <i class="fa-solid fa-print text-xs"></i> Receipt
                 </a>
-                @if (order.StockDeductedAt == null && order.Status != OrderStatus.Cancelled)
-                {
-                    <form method="post" asp-page="/Sales/Orders/Receipt" asp-page-handler="PrintAndDeduct">
-                        <input type="hidden" name="id" value="@order.Id" />
-                        <button type="submit" class="btn btn-sm btn-primary rounded-xl text-xs font-bold gap-1.5">
-                            <i class="fa-solid fa-boxes-stacked text-xs"></i> Complete Sale &amp; Deduct
-                        </button>
-                    </form>
-                }
             }
             <a asp-page="/Sales/Orders/Index" class="btn btn-sm btn-ghost rounded-xl text-xs font-semibold">Back to Orders</a>
         </div>
@@ -145,21 +136,41 @@
                             </button>
                         </form>
                     }
-                    else if (Model.CanAssignRep)
+                    else if (Model.CanAssignTerminal)
                     {
-                        <form method="post" asp-page-handler="AssignRep" asp-route-id="@order.Id" class="space-y-3">
+                        <form method="post" asp-page-handler="AssignTerminal" asp-route-id="@order.Id" class="space-y-3">
                             <div class="form-control">
-                                <label class="label pb-1"><span class="label-text text-[10px] font-bold">Assigned Sales Rep</span></label>
-                                <select name="selectedSalesRepId" class="select select-sm select-bordered text-xs" required>
-                                    <option value="">Select a sales representative</option>
-                                    @foreach (var rep in Model.SalesReps)
+                                <label class="label pb-1"><span class="label-text text-[10px] font-bold">POS Terminal / Sales Rep</span></label>
+                                <select name="selectedTerminalId" class="select select-sm select-bordered text-xs" required>
+                                    <option value="">Select a POS terminal</option>
+                                    @foreach (var terminal in Model.Terminals)
                                     {
-                                        <option value="@rep.Id" selected="@(rep.Id == Model.SelectedSalesRepId)">@rep.FullName (@rep.EmployeeCode) - @rep.RouteName</option>
+                                        var hasRep = terminal.AssignedEmployeeId.HasValue
+                                            && Model.ActiveSalesRepEmployeeIds.Contains(terminal.AssignedEmployeeId.Value);
+                                        var hasRepo = terminal.ProductRepositoryId.HasValue;
+                                        var assignable = hasRep && hasRepo;
+                                        var reason = !terminal.AssignedEmployeeId.HasValue
+                                            ? "no employee"
+                                            : !hasRep
+                                                ? "no active sales rep"
+                                                : !hasRepo
+                                                    ? "no product repository"
+                                                    : null;
+                                        <option value="@terminal.Id" disabled="@(!assignable)" selected="@(terminal.Id == Model.SelectedTerminalId)">
+                                            @terminal.TerminalCode · @terminal.TerminalName — @(string.IsNullOrWhiteSpace(terminal.AssignedEmployeeName) ? "Unassigned" : terminal.AssignedEmployeeName)@(reason == null ? string.Empty : $" ({reason})")
+                                        </option>
                                     }
                                 </select>
                             </div>
                             <button type="submit" class="btn btn-sm btn-outline rounded-xl text-xs font-bold w-full">Save Assignment</button>
                         </form>
+
+                        @if (!Model.Terminals.Any(t => t.Id == Model.SelectedTerminalId) && !string.IsNullOrWhiteSpace(order.PosTerminalCode))
+                        {
+                            <p class="text-[10px] opacity-60">
+                                Current terminal @order.PosTerminalCode is not in the active terminal list.
+                            </p>
+                        }
                     }
                     else
                     {

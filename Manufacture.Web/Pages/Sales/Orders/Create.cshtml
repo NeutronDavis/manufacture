@@ -97,7 +97,7 @@
                             <datalist id="productOptions">
                                 @foreach (var product in Model.Products)
                                 {
-                                    <option value="@product.Name — @product.Code">@product.SellingPrice.ToString("N0") · @product.AvailableQuantity.ToString("N0") @product.OutputUnit available</option>
+                                    <option value="@product.Name — @product.Code">@(Model.IsCustomer ? $"₦{product.SellingPrice:N0} per {product.OutputUnit}" : $"{product.SellingPrice:N0} · {product.AvailableQuantity:N0} {product.OutputUnit} available")</option>
                                 }
                             </datalist>
                         </div>
@@ -154,16 +154,19 @@
                         <div class="rounded-xl bg-base-200 p-3 text-xs">Payment: <b>Customer Credit</b></div>
                     }
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <label class="form-control">
-                            <span class="label-text text-[10px] font-bold uppercase opacity-60">Discount (₦)</span>
-                            <input asp-for="OrderInput.Discount" type="number" min="0" step="0.01" class="input input-sm input-bordered rounded-xl text-right font-mono" />
-                        </label>
-                        <label class="form-control">
-                            <span class="label-text text-[10px] font-bold uppercase opacity-60">Amount Paid (₦)</span>
-                            <input asp-for="OrderInput.AmountPaid" type="number" min="0" step="0.01" class="input input-sm input-bordered rounded-xl text-right font-mono" />
-                        </label>
-                    </div>
+                    @if (!Model.IsCustomer)
+                    {
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="form-control">
+                                <span class="label-text text-[10px] font-bold uppercase opacity-60">Discount (₦)</span>
+                                <input asp-for="OrderInput.Discount" type="number" min="0" step="0.01" class="input input-sm input-bordered rounded-xl text-right font-mono" />
+                            </label>
+                            <label class="form-control">
+                                <span class="label-text text-[10px] font-bold uppercase opacity-60">Amount Paid (₦)</span>
+                                <input asp-for="OrderInput.AmountPaid" type="number" min="0" step="0.01" class="input input-sm input-bordered rounded-xl text-right font-mono" />
+                            </label>
+                        </div>
+                    }
 
                     <label class="form-control">
                         <span class="label-text text-[10px] font-bold uppercase opacity-60">Remarks</span>
@@ -173,10 +176,16 @@
                     <div class="rounded-xl bg-base-200 p-4 space-y-2 text-xs">
                         <div class="flex justify-between"><span class="opacity-60">Items</span><span id="summaryCount" class="font-mono font-bold">0</span></div>
                         <div class="flex justify-between"><span class="opacity-60">Subtotal</span><span id="summarySubtotal" class="font-mono font-bold">₦0</span></div>
-                        <div class="flex justify-between"><span class="opacity-60">Discount</span><span id="summaryDiscount" class="font-mono">₦0</span></div>
+                        @if (!Model.IsCustomer)
+                        {
+                            <div class="flex justify-between"><span class="opacity-60">Discount</span><span id="summaryDiscount" class="font-mono">₦0</span></div>
+                        }
                         <div class="flex justify-between border-t border-base-300 pt-2"><span class="font-bold">Total</span><span id="summaryTotal" class="font-mono font-black">₦0</span></div>
-                        <div class="flex justify-between"><span class="opacity-60">Paid</span><span id="summaryPaid" class="font-mono">₦0</span></div>
-                        <div class="flex justify-between"><span class="opacity-60">Balance</span><span id="summaryBalance" class="font-mono font-bold">₦0</span></div>
+                        @if (!Model.IsCustomer)
+                        {
+                            <div class="flex justify-between"><span class="opacity-60">Paid</span><span id="summaryPaid" class="font-mono">₦0</span></div>
+                            <div class="flex justify-between"><span class="opacity-60">Balance</span><span id="summaryBalance" class="font-mono font-bold">₦0</span></div>
+                        }
                     </div>
 
                     <button type="submit" class="btn btn-primary w-full rounded-xl font-black gap-2">
@@ -213,7 +222,9 @@
             products.forEach(p => {
                 const option = document.createElement('option');
                 option.value = `${p.name} — ${p.code}`;
-                option.textContent = `${Math.round(p.price).toLocaleString()} · ${p.available} ${p.unit} available`;
+                option.textContent = isCustomer
+                    ? `₦${Math.round(p.price).toLocaleString()} per ${p.unit}`
+                    : `${Math.round(p.price).toLocaleString()} · ${p.available} ${p.unit} available`;
                 list.appendChild(option);
             });
         }
@@ -229,6 +240,7 @@
 
             products = await response.json();
             basket = [];
+            paidTouched = false;
             rebuildProductIndex();
             renderProductOptions();
 
@@ -241,6 +253,7 @@
         }
 
         let basket = [];
+        let paidTouched = false;
 
         const money = value => '₦' + Math.round(value).toLocaleString();
 
@@ -342,17 +355,30 @@
                 body.appendChild(row);
             });
 
+            const discountInput = document.getElementById('OrderInput_Discount');
+            const paidInput = document.getElementById('OrderInput_AmountPaid');
             const subtotal = basket.reduce((sum, item) => sum + item.quantity * item.price, 0);
-            const discount = Math.max(0, parseFloat(document.getElementById('OrderInput_Discount')?.value || '0'));
+            const discount = Math.max(0, parseFloat(discountInput?.value || '0'));
             const total = Math.max(0, subtotal - discount);
-            const paid = parseFloat(document.getElementById('OrderInput_AmountPaid')?.value || '0');
+
+            if (paidInput && !paidTouched) {
+                paidInput.value = total.toFixed(2);
+            }
+            const paid = parseFloat(paidInput?.value || '0');
 
             document.getElementById('summaryCount').textContent = basket.reduce((sum, item) => sum + item.quantity, 0);
             document.getElementById('summarySubtotal').textContent = money(subtotal);
-            document.getElementById('summaryDiscount').textContent = money(discount);
+
+            const summaryDiscount = document.getElementById('summaryDiscount');
+            if (summaryDiscount) summaryDiscount.textContent = money(discount);
+
             document.getElementById('summaryTotal').textContent = money(total);
-            document.getElementById('summaryPaid').textContent = money(paid);
-            document.getElementById('summaryBalance').textContent = money(Math.max(0, total - paid));
+
+            const summaryPaid = document.getElementById('summaryPaid');
+            if (summaryPaid) summaryPaid.textContent = money(paid);
+
+            const summaryBalance = document.getElementById('summaryBalance');
+            if (summaryBalance) summaryBalance.textContent = money(Math.max(0, total - paid));
         }
 
         document.getElementById('addProduct')?.addEventListener('click', addProduct);
@@ -363,7 +389,10 @@
             }
         });
         document.getElementById('OrderInput_Discount')?.addEventListener('input', render);
-        document.getElementById('OrderInput_AmountPaid')?.addEventListener('input', render);
+        document.getElementById('OrderInput_AmountPaid')?.addEventListener('input', () => {
+            paidTouched = true;
+            render();
+        });
         document.getElementById('terminalSelect')?.addEventListener('change', reloadProductsForTerminal);
 
         document.getElementById('productSearch')?.addEventListener('change', () => {

@@ -146,6 +146,7 @@ namespace Manufacture.Models.Domain
         public int? SalesRepId { get; set; }
         public int? SalesRepUserId { get; set; }
         public string? SalesRepName { get; set; }
+        public int? PosTerminalId { get; set; }
         public string? PosTerminalCode { get; set; }
         public OrderBookedByType BookedByType { get; set; } = OrderBookedByType.Staff;
         public int? CreatedByUserId { get; set; }
