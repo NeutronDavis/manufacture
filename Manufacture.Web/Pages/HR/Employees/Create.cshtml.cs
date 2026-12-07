@@ -36,11 +36,17 @@ namespace Manufacture.Pages.HR.Employees
             EmployeeInput.EmploymentStatus = "Active";
             EmployeeInput.IsActive = true;
             EmployeeInput.EmploymentDate = DateTime.UtcNow.Date;
+            EmployeeInput.StaffCode = await _employeeService.GenerateStaffCodeAsync();
             await LoadLookupsAsync();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (string.IsNullOrWhiteSpace(EmployeeInput.StaffCode))
+            {
+                EmployeeInput.StaffCode = await _employeeService.GenerateStaffCodeAsync();
+            }
+
             if (!ModelState.IsValid)
             {
                 await LoadLookupsAsync();

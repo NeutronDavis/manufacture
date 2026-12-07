@@ -319,6 +319,39 @@ namespace Manufacture.Services
                 cancellationToken);
         }
 
+        public async Task<string> GenerateStaffCodeAsync(CancellationToken cancellationToken = default)
+        {
+            const string prefix = "EMP-";
+            const int padding = 3;
+
+            var codes = await _db.Employees
+                .AsNoTracking()
+                .Where(e => !e.IsDeleted && e.StaffCode.StartsWith(prefix))
+                .Select(e => e.StaffCode)
+                .ToListAsync(cancellationToken);
+
+            var highestNumber = 0;
+            foreach (var code in codes)
+            {
+                var suffix = code.Substring(prefix.Length);
+                if (int.TryParse(suffix, out var number) && number > highestNumber)
+                {
+                    highestNumber = number;
+                }
+            }
+
+            var nextNumber = highestNumber + 1;
+            var candidate = prefix + nextNumber.ToString($"D{padding}");
+
+            while (await StaffCodeExistsAsync(candidate, null, cancellationToken))
+            {
+                nextNumber++;
+                candidate = prefix + nextNumber.ToString($"D{padding}");
+            }
+
+            return candidate;
+        }
+
         public Task<bool> EmailExistsAsync(string email, int? excludeEmployeeId = null, CancellationToken cancellationToken = default)
         {
             var normalized = email.Trim().ToLowerInvariant();

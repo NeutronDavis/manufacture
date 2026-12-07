@@ -66,7 +66,9 @@
                                     Staff ID / Code <span class="text-error">*</span>
                                 </span>
                             </label>
-                            <input type="text" asp-for="EmployeeInput.StaffCode" class="input input-bordered input-sm w-full font-mono uppercase bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary font-bold" placeholder="e.g. EMP-8492" required />
+                            <input type="text" value="@Model.EmployeeInput.StaffCode" class="input input-bordered input-sm w-full font-mono uppercase bg-base-200 border-base-300 rounded-xl text-xs font-bold cursor-not-allowed" readonly aria-readonly="true" tabindex="-1" />
+                            <input type="hidden" asp-for="EmployeeInput.StaffCode" />
+                            <span class="text-[10px] opacity-60 mt-1">Auto-generated employee code.</span>
                         </div>
 
                         <div class="form-control w-full">

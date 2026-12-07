@@ -423,3 +423,5 @@ note this: at the `/Orders/Details` page for the admin, ill like the admin to se
 - in the `/Sales/PreOrderSchedule` page , the customer should not see the `Collect & Deduct` button on any any oder
 - in the `/Sales/Orders/Details/` page, remove the `Complete Sale & Deduction` button
 - in the `/Dashboard` page , for a Customer user, the order list in the  `Daily Standing Pre-Orders` section should be clikable, and when it's been cliked, it should take the customer user to the `/Sales/PreOrderSchedule/Details` of that oder 
+
+- in the `/HR/Employees/Create` page, the `Staff ID / Code` field should auto generate a Employee id

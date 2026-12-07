@@ -28,6 +28,8 @@ namespace Manufacture.Library.Interfaces
 
         Task<bool> StaffCodeExistsAsync(string staffCode, int? excludeEmployeeId = null, CancellationToken cancellationToken = default);
 
+        Task<string> GenerateStaffCodeAsync(CancellationToken cancellationToken = default);
+
         Task<bool> EmailExistsAsync(string email, int? excludeEmployeeId = null, CancellationToken cancellationToken = default);
     }
 }
