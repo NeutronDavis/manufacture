@@ -425,3 +425,5 @@ note this: at the `/Orders/Details` page for the admin, ill like the admin to se
 - in the `/Dashboard` page , for a Customer user, the order list in the  `Daily Standing Pre-Orders` section should be clikable, and when it's been cliked, it should take the customer user to the `/Sales/PreOrderSchedule/Details` of that oder 
 
 - in the `/HR/Employees/Create` page, the `Staff ID / Code` field should auto generate a Employee id
+
+- in the `/HR/Employees/Create` page, i got this error `Please correct the following before saving:The Designation field is required.` but i already selected the a designation in the `Designation / Role` field. What is the problem, pls fix it

@@ -63,17 +63,17 @@ namespace Manufacture.Pages.HR.Employees
                     .FirstOrDefault(r => r.Id == EmployeeInput.JobRoleId.Value)?.Name ?? EmployeeInput.Designation;
             }
 
-            ModelState.Remove(nameof(EmployeeInput.Department));
-            ModelState.Remove(nameof(EmployeeInput.Designation));
+            ModelState.Remove($"{nameof(EmployeeInput)}.{nameof(EmployeeInput.Department)}");
+            ModelState.Remove($"{nameof(EmployeeInput)}.{nameof(EmployeeInput.Designation)}");
 
             if (!EmployeeInput.DepartmentId.HasValue)
             {
-                ModelState.AddModelError(nameof(EmployeeInput.DepartmentId), "Please select a department.");
+                ModelState.AddModelError($"{nameof(EmployeeInput)}.{nameof(EmployeeInput.DepartmentId)}", "Please select a department.");
             }
 
             if (!EmployeeInput.JobRoleId.HasValue)
             {
-                ModelState.AddModelError(nameof(EmployeeInput.JobRoleId), "Please select a job role.");
+                ModelState.AddModelError($"{nameof(EmployeeInput)}.{nameof(EmployeeInput.JobRoleId)}", "Please select a job role.");
             }
 
             if (!ModelState.IsValid)
