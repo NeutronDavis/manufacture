@@ -33,6 +33,26 @@
     <form method="post" enctype="multipart/form-data" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
         <input type="hidden" asp-for="EmployeeInput.EmploymentDate" />
         <input type="hidden" asp-for="EmployeeInput.IsActive" />
+
+        <!-- Server-side validation summary -->
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div class="lg:col-span-12 alert alert-error rounded-2xl items-start gap-3 text-xs shadow-xs">
+                <i class="fa-solid fa-triangle-exclamation text-base mt-0.5"></i>
+                <div class="space-y-1">
+                    <div class="font-bold">Please correct the following before saving:</div>
+                    <ul class="list-disc list-inside space-y-0.5">
+                        @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                        {
+                            @if (!string.IsNullOrWhiteSpace(error.ErrorMessage))
+                            {
+                                <li>@error.ErrorMessage</li>
+                            }
+                        }
+                    </ul>
+                </div>
+            </div>
+        }
         
         <!-- Left Section (~70% width, 8 Cols) -->
         <div class="lg:col-span-8 space-y-6">
@@ -58,6 +78,7 @@
                                 </span>
                             </label>
                             <input type="text" asp-for="EmployeeInput.FullName" class="input input-bordered input-sm w-full bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary font-medium" placeholder="e.g. Sarah Jenkins" required />
+                            <span asp-validation-for="EmployeeInput.FullName" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="form-control w-full">
@@ -68,6 +89,7 @@
                             </label>
                             <input type="text" value="@Model.EmployeeInput.StaffCode" class="input input-bordered input-sm w-full font-mono uppercase bg-base-200 border-base-300 rounded-xl text-xs font-bold cursor-not-allowed" readonly aria-readonly="true" tabindex="-1" />
                             <input type="hidden" asp-for="EmployeeInput.StaffCode" />
+                            <span asp-validation-for="EmployeeInput.StaffCode" class="text-error text-[11px] mt-1"></span>
                             <span class="text-[10px] opacity-60 mt-1">Auto-generated employee code.</span>
                         </div>
 
@@ -75,13 +97,14 @@
                             <label class="label pb-1.5">
                                 <span class="label-text font-bold text-xs text-base-content">Department <span class="text-error">*</span></span>
                             </label>
-                            <select asp-for="EmployeeInput.DepartmentId" class="select select-bordered select-sm w-full bg-base-200 border-base-300 rounded-xl text-xs font-medium focus:bg-base-100 focus:border-primary">
+                            <select asp-for="EmployeeInput.DepartmentId" class="select select-bordered select-sm w-full bg-base-200 border-base-300 rounded-xl text-xs font-medium focus:bg-base-100 focus:border-primary" required>
                                 <option value="">-- Select Department --</option>
                                 @foreach (var department in Model.Departments)
                                 {
                                     <option value="@department.Id">@department.Name</option>
                                 }
                             </select>
+                            <span asp-validation-for="EmployeeInput.DepartmentId" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="form-control w-full">
@@ -90,13 +113,14 @@
                                     Designation / Role <span class="text-error">*</span>
                                 </span>
                             </label>
-                            <select asp-for="EmployeeInput.JobRoleId" class="select select-bordered select-sm w-full bg-base-200 border-base-300 rounded-xl text-xs font-medium focus:bg-base-100 focus:border-primary">
+                            <select asp-for="EmployeeInput.JobRoleId" class="select select-bordered select-sm w-full bg-base-200 border-base-300 rounded-xl text-xs font-medium focus:bg-base-100 focus:border-primary" required>
                                 <option value="">-- Select Job Role --</option>
                                 @foreach (var role in Model.JobRoles)
                                 {
                                     <option value="@role.Id">@role.Name (@role.DepartmentName)</option>
                                 }
                             </select>
+                            <span asp-validation-for="EmployeeInput.JobRoleId" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="form-control w-full">
@@ -106,6 +130,7 @@
                                 </span>
                             </label>
                             <input type="number" step="1000" min="0" asp-for="EmployeeInput.BaseSalary" id="salaryInput" oninput="updateSalaryPreview()" class="input input-bordered input-sm w-full font-mono font-bold bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary" value="120000" required />
+                            <span asp-validation-for="EmployeeInput.BaseSalary" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="form-control w-full">
@@ -115,6 +140,7 @@
                                 </span>
                             </label>
                             <input type="tel" asp-for="EmployeeInput.PhoneNumber" class="input input-bordered input-sm w-full bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary font-mono" placeholder="+234 80..." required />
+                            <span asp-validation-for="EmployeeInput.PhoneNumber" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="sm:col-span-2 form-control w-full">
@@ -124,6 +150,7 @@
                                 </span>
                             </label>
                             <input type="email" asp-for="EmployeeInput.Email" class="input input-bordered input-sm w-full bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary font-mono" placeholder="s.jenkins@artisan.co" required />
+                            <span asp-validation-for="EmployeeInput.Email" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="sm:col-span-3 form-control w-full">
@@ -186,6 +213,7 @@
                                 </span>
                             </label>
                             <input type="text" asp-for="EmployeeInput.EmergencyContactName" class="input input-bordered input-sm w-full bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary" placeholder="e.g. John Jenkins" required />
+                            <span asp-validation-for="EmployeeInput.EmergencyContactName" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="form-control w-full">
@@ -195,6 +223,7 @@
                                 </span>
                             </label>
                             <input type="tel" asp-for="EmployeeInput.EmergencyContactPhone" class="input input-bordered input-sm w-full bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary font-mono" placeholder="+234 81..." required />
+                            <span asp-validation-for="EmployeeInput.EmergencyContactPhone" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="form-control w-full">
@@ -230,6 +259,7 @@
                                 </span>
                             </label>
                             <input type="text" asp-for="EmployeeInput.GuarantorName" class="input input-bordered input-sm w-full bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary" placeholder="e.g. Chief Raymond Adeleke" required />
+                            <span asp-validation-for="EmployeeInput.GuarantorName" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="form-control w-full">
@@ -239,6 +269,7 @@
                                 </span>
                             </label>
                             <input type="tel" asp-for="EmployeeInput.GuarantorPhone" class="input input-bordered input-sm w-full bg-base-200 border-base-300 rounded-xl text-xs focus:bg-base-100 focus:border-primary font-mono" placeholder="+234 80..." required />
+                            <span asp-validation-for="EmployeeInput.GuarantorPhone" class="text-error text-[11px] mt-1"></span>
                         </div>
 
                         <div class="form-control w-full">
@@ -326,6 +357,8 @@
 </div>
 
 @section Scripts {
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<partial name="_ValidationScriptsPartial" />
 <script>
     function updateSalaryPreview() {
         const val = parseFloat(document.getElementById('salaryInput').value) || 0;

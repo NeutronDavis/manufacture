@@ -47,9 +47,37 @@ namespace Manufacture.Pages.HR.Employees
                 EmployeeInput.StaffCode = await _employeeService.GenerateStaffCodeAsync();
             }
 
+            await LoadLookupsAsync();
+
+            // Department and Designation are resolved from the selected ids by the service,
+            // so mirror the selected names here to satisfy the DTO's required-field validation.
+            if (EmployeeInput.DepartmentId.HasValue)
+            {
+                EmployeeInput.Department = Departments
+                    .FirstOrDefault(d => d.Id == EmployeeInput.DepartmentId.Value)?.Name ?? EmployeeInput.Department;
+            }
+
+            if (EmployeeInput.JobRoleId.HasValue)
+            {
+                EmployeeInput.Designation = JobRoles
+                    .FirstOrDefault(r => r.Id == EmployeeInput.JobRoleId.Value)?.Name ?? EmployeeInput.Designation;
+            }
+
+            ModelState.Remove(nameof(EmployeeInput.Department));
+            ModelState.Remove(nameof(EmployeeInput.Designation));
+
+            if (!EmployeeInput.DepartmentId.HasValue)
+            {
+                ModelState.AddModelError(nameof(EmployeeInput.DepartmentId), "Please select a department.");
+            }
+
+            if (!EmployeeInput.JobRoleId.HasValue)
+            {
+                ModelState.AddModelError(nameof(EmployeeInput.JobRoleId), "Please select a job role.");
+            }
+
             if (!ModelState.IsValid)
             {
-                await LoadLookupsAsync();
                 return Page();
             }
 
@@ -71,7 +99,6 @@ namespace Manufacture.Pages.HR.Employees
             catch (InvalidOperationException ex)
             {
                 ModelState.AddModelError(string.Empty, ex.Message);
-                await LoadLookupsAsync();
                 return Page();
             }
         }
