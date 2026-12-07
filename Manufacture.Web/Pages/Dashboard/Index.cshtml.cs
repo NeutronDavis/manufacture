@@ -1,6 +1,7 @@
 ﻿using Manufacture.Library.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Data.SqlClient;
 using Manufacture.Services;
 using Manufacture.Models.DTOs;
 using Manufacture.Models.Domain;
@@ -9,36 +10,30 @@ namespace Manufacture.Pages.Dashboard
 {
     public class IndexModel : PageModel
     {
-        private readonly MockDashboardService _dashboardService;
-        private readonly MockSalesService _salesService;
         private readonly IProductionService _productionService;
-        private readonly MockInventoryService _inventoryService;
-        private readonly MockEmployeeService _employeeService;
-        private readonly MockPayrollService _payrollService;
-        private readonly MockLogisticsService _logisticsService;
+        private readonly IInventoryService _inventoryService;
+        private readonly IEmployeeService _employeeService;
+        private readonly IPayrollService _payrollService;
         private readonly ISuperAdminDashboardService _analytics;
         private readonly ISalesService _dbSalesService;
+        private readonly ILogger<IndexModel> _logger;
 
         public IndexModel(
-            MockDashboardService dashboardService,
-            MockSalesService salesService,
             IProductionService productionService,
-            MockInventoryService inventoryService,
-            MockEmployeeService employeeService,
-            MockPayrollService payrollService,
-            MockLogisticsService logisticsService,
+            IInventoryService inventoryService,
+            IEmployeeService employeeService,
+            IPayrollService payrollService,
             ISuperAdminDashboardService analytics,
-            ISalesService dbSalesService)
+            ISalesService dbSalesService,
+            ILogger<IndexModel> logger)
         {
-            _dashboardService = dashboardService;
-            _salesService = salesService;
             _productionService = productionService;
             _inventoryService = inventoryService;
             _employeeService = employeeService;
             _payrollService = payrollService;
-            _logisticsService = logisticsService;
             _analytics = analytics;
             _dbSalesService = dbSalesService;
+            _logger = logger;
         }
 
         /// <summary>The seven-stage lifecycle shown on the executive quick-overview.</summary>
@@ -63,16 +58,14 @@ namespace Manufacture.Pages.Dashboard
         public string ActiveUserName { get; set; } = "Adekunle Johnson";
 
         // Executive / Shared data
-        public DashboardSummaryDto Summary { get; set; } = new();
-        public List<Order> RecentOrders { get; set; } = new();
         public List<ProductionBatch> TodayBatches { get; set; } = new();
         public ProductionDashboardDto ProductionDashboard { get; set; } = new();
-        public List<InventoryItem> StockAlertItems { get; set; } = new();
-        public List<Recipe> TopRecipes { get; set; } = new();
+        public int LowStockCount { get; set; }
+        public string? DashboardWarning { get; set; }
 
         // Store Manager
-        public List<StoreRequest> PendingStoreRequests { get; set; } = new();
-        public List<Supplier> Suppliers { get; set; } = new();
+        public List<StoreRequestDto> PendingStoreRequests { get; set; } = new();
+        public List<SupplierDto> Suppliers { get; set; } = new();
 
         // Sales Rep
         public PosTerminal? AssignedTerminal { get; set; }
@@ -88,13 +81,12 @@ namespace Manufacture.Pages.Dashboard
         public decimal DailyPreOrderValue => DailyStandingPreOrders.Sum(o => o.TotalAmount);
 
         // HR & Payroll
-        public List<Employee> Employees { get; set; } = new();
-        public List<SalaryAdvance> PendingAdvances { get; set; } = new();
-        public List<PayrollRecord> RecentPayroll { get; set; } = new();
-
-        // Logistics
-        public List<Vehicle> Fleet { get; set; } = new();
-        public List<FuelLog> RecentFuelLogs { get; set; } = new();
+        public List<EmployeeDto> Employees { get; set; } = new();
+        public List<SalaryAdvanceListDto> PendingAdvances { get; set; } = new();
+        public string MonthlyPayrollStatus { get; set; } = "Not Run";
+        public string MonthlyPayrollStatusDetail { get; set; } = "No payroll generated for this month";
+        public int GuarantorCompliancePercent { get; set; }
+        public string GuarantorComplianceDetail { get; set; } = "No staff records yet";
 
         /// <summary>
         /// Deep link into /reports with the card's own context pre-applied, so an
@@ -136,25 +128,46 @@ namespace Manufacture.Pages.Dashboard
             ActiveRole = HttpContext.Session.GetRoleName();
             ActiveUserName = HttpContext.Session.GetString("UserName") ?? "Manager";
 
-            Summary = _dashboardService.GetSummary();
-            RecentOrders = _salesService.GetAllOrders().Take(8).ToList();
+            try
+            {
+                await LoadDashboardDataAsync(cancellationToken);
+            }
+            catch (SqlException ex) when (ex.Number == -2)
+            {
+                _logger.LogWarning(ex, "Dashboard data load timed out for role {RoleId}.", ActiveRoleId);
+                DashboardWarning = "The database took too long to respond, so some dashboard data could not be loaded. Please refresh in a moment.";
+            }
+        }
 
+        /// <summary>
+        /// Loads only the data the signed-in role's dashboard actually renders, so a slow
+        /// database only affects the sections that need it.
+        /// </summary>
+        private async Task LoadDashboardDataAsync(CancellationToken cancellationToken)
+        {
             if (ActiveRoleId == (int)UserRole.ProductionManager)
             {
                 ProductionDashboard = _productionService.GetProductionDashboard(DateTime.UtcNow);
                 TodayBatches = ProductionDashboard.Batches;
             }
 
-            StockAlertItems = _inventoryService.GetAllItems().OrderBy(i => i.QuantityInStock / (i.ReorderThreshold == 0 ? 1 : i.ReorderThreshold)).Take(5).ToList();
-            TopRecipes = _productionService.GetAllRecipes();
+            // Store Manager workspace reads from the database. The in-memory mock inventory
+            // data is only used by the demo services and must not leak into this dashboard.
+            if (ActiveRoleId == (int)UserRole.StoreManager)
+            {
+                var storeRequests = await _inventoryService.GetRequestsAsync(cancellationToken);
+                PendingStoreRequests = storeRequests
+                    .Where(r => r.Status == StoreRequestStatus.Pending)
+                    .ToList();
 
-            // Load Store Data
-            PendingStoreRequests = _inventoryService.GetAllRequests().Where(r => r.Status == StoreRequestStatus.Pending).ToList();
-            Suppliers = _inventoryService.GetAllSuppliers();
+                Suppliers = await _inventoryService.GetSuppliersAsync(cancellationToken: cancellationToken);
+                LowStockCount = await _inventoryService.GetLowStockCountAsync(cancellationToken);
+            }
 
-            // Load Sales Rep Data. Sales reps must see their own database orders and their
-            // assigned HR employee terminal, not the shared mock dashboard data.
             var currentUserId = HttpContext.Session.GetInt32("UserId");
+
+            // Sales reps must see their own database orders and their assigned HR
+            // employee terminal, not shared mock dashboard data.
             if (ActiveRoleId == (int)UserRole.SalesRep && currentUserId.HasValue)
             {
                 var currentSalesRep = await _dbSalesService.GetSalesRepByUserIdAsync(currentUserId.Value, cancellationToken);
@@ -175,59 +188,75 @@ namespace Manufacture.Pages.Dashboard
                         .ToList();
                 }
             }
-            else
-            {
-                var terminals = _salesService.GetAllTerminals();
-                AssignedTerminal = terminals.FirstOrDefault(t => t.TerminalCode == "POS-01") ?? terminals.FirstOrDefault();
-                PendingOrders = _salesService.GetAllOrders().Where(o => o.StockDeductedAt == null && o.Status != OrderStatus.Cancelled).ToList();
-                RepTodayOrders = _salesService.GetAllOrders().Where(o => o.OrderDate.Date == DateTime.UtcNow.Date).ToList();
-            }
 
-            // Load Vendor Data from the database and filter pre-orders to the signed-in customer.
+            // A customer must only ever see their own account, orders and pre-orders.
             if (ActiveRoleId == (int)UserRole.Customer && currentUserId.HasValue)
             {
                 VendorAccount = await _dbSalesService.GetCustomerByUserIdAsync(currentUserId.Value, cancellationToken);
-            }
-            else
-            {
-                var customers = _salesService.GetAllCustomers();
-                VendorAccount = customers.FirstOrDefault(c => c.Category == CustomerCategory.Supermarket) ?? customers.FirstOrDefault();
-            }
 
-            if (VendorAccount != null)
-            {
-                var dbOrders = await _dbSalesService.GetOrdersAsync(cancellationToken);
-                VendorOrders = dbOrders.Where(o => o.CustomerId == VendorAccount.Id).ToList();
-            }
-
-            if (ActiveRoleId == (int)UserRole.Customer)
-            {
-                // A customer must only ever see their own pre-orders. If the login is not
-                // linked to a customer account, show nothing rather than every order.
                 if (VendorAccount != null)
                 {
+                    var dbOrders = await _dbSalesService.GetOrdersAsync(cancellationToken);
+                    VendorOrders = dbOrders.Where(o => o.CustomerId == VendorAccount.Id).ToList();
+
                     DailyStandingPreOrders = (await _dbSalesService.GetPreOrdersAsync(VendorAccount.Id, cancellationToken))
                         .Where(o => o.Status != OrderStatus.Cancelled)
                         .Take(5)
                         .ToList();
                 }
             }
-            else
+
+            // HR & Payroll workspace reads from the database. The in-memory mock HR/payroll
+            // data is only used by the demo dashboard summary and must not leak in here.
+            if (ActiveRoleId == (int)UserRole.HrPayrollManager)
             {
-                DailyStandingPreOrders = (await _dbSalesService.GetPreOrdersAsync(null, cancellationToken))
-                    .Where(o => o.Status != OrderStatus.Cancelled)
-                    .Take(5)
+                Employees = await _employeeService.GetAllAsync(cancellationToken: cancellationToken);
+
+                PendingAdvances = (await _payrollService.GetAdvancesAsync(cancellationToken))
+                    .Where(a => a.Status == "Active" && a.RemainingBalance > 0)
                     .ToList();
+
+                var payrollRecords = await _payrollService.GetPayrollRecordsAsync(
+                    DateTime.UtcNow.Month,
+                    DateTime.UtcNow.Year,
+                    cancellationToken);
+
+                if (payrollRecords.Count == 0)
+                {
+                    MonthlyPayrollStatus = "Not Run";
+                    MonthlyPayrollStatusDetail = "No payroll generated for this month";
+                }
+                else
+                {
+                    var paid = payrollRecords.Count(r => r.PaymentStatus == "Paid");
+                    MonthlyPayrollStatus = paid == payrollRecords.Count
+                        ? "Paid"
+                        : paid > 0
+                            ? "Partially Paid"
+                            : "Processed";
+                    MonthlyPayrollStatusDetail = paid == payrollRecords.Count
+                        ? $"All {payrollRecords.Count} staff records paid"
+                        : paid > 0
+                            ? $"{paid} of {payrollRecords.Count} staff records paid"
+                            : $"{payrollRecords.Count} staff records generated";
+                }
+
+                if (Employees.Count == 0)
+                {
+                    GuarantorCompliancePercent = 0;
+                    GuarantorComplianceDetail = "No staff records yet";
+                }
+                else
+                {
+                    var complete = Employees.Count(HasCompleteGuarantor);
+                    GuarantorCompliancePercent = (int)Math.Round(
+                        complete * 100d / Employees.Count,
+                        MidpointRounding.AwayFromZero);
+                    GuarantorComplianceDetail = complete == Employees.Count
+                        ? "All staff records complete"
+                        : $"{Employees.Count - complete} staff record(s) missing details";
+                }
             }
-
-            // Load HR & Payroll Data
-            Employees = _employeeService.GetAll();
-            PendingAdvances = _payrollService.GetAllAdvances().Where(a => a.Status == "Active" && a.RemainingBalance > 0).ToList();
-            RecentPayroll = _payrollService.GetAllPayrollRecords();
-
-            // Load Logistics Data
-            Fleet = _logisticsService.GetAllVehicles();
-            RecentFuelLogs = _logisticsService.GetAllFuelLogs().Take(5).ToList();
 
             // Executive quick-overview. Only the SuperAdmin control centre needs it;
             // every other role keeps its existing operational layout.
@@ -235,6 +264,14 @@ namespace Manufacture.Pages.Dashboard
             {
                 Overview = _analytics.GetOverview();
             }
+        }
+
+        private static bool HasCompleteGuarantor(EmployeeDto employee)
+        {
+            return !string.IsNullOrWhiteSpace(employee.GuarantorName)
+                && !string.IsNullOrWhiteSpace(employee.GuarantorPhone)
+                && !string.IsNullOrWhiteSpace(employee.GuarantorAddress)
+                && !string.IsNullOrWhiteSpace(employee.GuarantorOccupation);
         }
     }
 }

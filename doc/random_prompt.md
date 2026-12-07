@@ -427,3 +427,5 @@ note this: at the `/Orders/Details` page for the admin, ill like the admin to se
 - in the `/HR/Employees/Create` page, the `Staff ID / Code` field should auto generate a Employee id
 
 - in the `/HR/Employees/Create` page, i got this error `Please correct the following before saving:The Designation field is required.` but i already selected the a designation in the `Designation / Role` field. What is the problem, pls fix it
+
+- in the `/Dashboard` page, the Store manager seems to be having a dummy data in it's dashboard, confirm and clear it then link them to the right source 

@@ -122,6 +122,18 @@
         </div>
     </div>
 
+    @if (!string.IsNullOrWhiteSpace(Model.DashboardWarning))
+    {
+        <div class="alert alert-warning rounded-2xl items-start gap-3 text-xs shadow-xs" role="alert">
+            <i class="fa-solid fa-triangle-exclamation text-base mt-0.5"></i>
+            <div class="space-y-1">
+                <div class="font-bold">Dashboard partly loaded</div>
+                <div class="opacity-80">@Model.DashboardWarning</div>
+            </div>
+            <a asp-page="/Dashboard/Index" class="btn btn-xs btn-outline border-warning-content/30 rounded-lg ml-auto">Refresh</a>
+        </div>
+    }
+
     <!-- 1. SUPER ADMIN DASHBOARD -->
     @if (Model.ActiveRoleId == (int)UserRole.SuperAdmin)
     {
@@ -349,7 +361,7 @@
                 <div class="stat p-5">
                     <div class="stat-figure text-error text-2xl"><i class="fa-solid fa-triangle-exclamation"></i></div>
                     <div class="stat-title text-[10px] font-bold uppercase tracking-wider opacity-60">Stock Alerts</div>
-                    <div class="stat-value text-2xl font-black font-mono text-error">@Model.StockAlertItems.Count</div>
+                    <div class="stat-value text-2xl font-black font-mono text-error">@Model.LowStockCount</div>
                     <div class="stat-desc opacity-70">Items below reorder point</div>
                 </div>
             </div>
@@ -512,6 +524,13 @@
     <!-- 6. HR & PAYROLL MANAGER DASHBOARD -->
     @if (Model.ActiveRoleId == (int)UserRole.HrPayrollManager)
     {
+        var payrollTone = Model.MonthlyPayrollStatus switch
+        {
+            "Paid" => "text-success",
+            "Partially Paid" => "text-warning",
+            "Processed" => "text-info",
+            _ => "text-error"
+        };
         <div class="space-y-6">
             <div class="stats stats-vertical sm:stats-horizontal bg-base-100 border border-base-300 shadow-xs rounded-2xl w-full">
                 <div class="stat p-5">
@@ -531,15 +550,15 @@
                 <div class="stat p-5">
                     <div class="stat-figure text-success text-2xl"><i class="fa-solid fa-money-check-dollar"></i></div>
                     <div class="stat-title text-[10px] font-bold uppercase tracking-wider opacity-60">Monthly Payroll Status</div>
-                    <div class="stat-value text-2xl font-black text-success">Ready</div>
-                    <div class="stat-desc opacity-70">Auto-deductions applied</div>
+                    <div class="stat-value text-2xl font-black @payrollTone">@Model.MonthlyPayrollStatus</div>
+                    <div class="stat-desc opacity-70">@Model.MonthlyPayrollStatusDetail</div>
                 </div>
 
                 <div class="stat p-5">
                     <div class="stat-figure text-info text-2xl"><i class="fa-solid fa-user-shield"></i></div>
                     <div class="stat-title text-[10px] font-bold uppercase tracking-wider opacity-60">Guarantor Compliance</div>
-                    <div class="stat-value text-2xl font-black text-info">100%</div>
-                    <div class="stat-desc opacity-70">All records verified</div>
+                    <div class="stat-value text-2xl font-black text-info">@(Model.GuarantorCompliancePercent)%</div>
+                    <div class="stat-desc opacity-70">@Model.GuarantorComplianceDetail</div>
                 </div>
             </div>
 

@@ -118,9 +118,13 @@ builder.Services.AddSingleton<MockAnalyticsService>();
 
 var app = builder.Build();
 
-// Warm the RBAC cache so the first layout render has the database matrix.
-using (var startupScope = app.Services.CreateScope())
+// Warm the RBAC and settings caches used by the shared layout. In development this runs
+// in the background so Kestrel starts listening immediately; otherwise Visual Studio's
+// browser launch can time out while LocalDB completes a cold start (or is unreachable)
+// and reports "unable to connect to web server https".
+async Task WarmStartupCachesAsync()
 {
+    using var startupScope = app.Services.CreateScope();
     var startupLogger = startupScope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
     try
@@ -157,6 +161,15 @@ using (var startupScope = app.Services.CreateScope())
     {
         startupLogger.LogError(ex, "Settings cache warm-up failed. Default settings will be used.");
     }
+}
+
+if (app.Environment.IsDevelopment())
+{
+    _ = Task.Run(WarmStartupCachesAsync);
+}
+else
+{
+    await WarmStartupCachesAsync();
 }
 
 // Configure the HTTP request pipeline.
