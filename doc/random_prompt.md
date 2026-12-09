@@ -420,12 +420,14 @@ note this: at the `/Orders/Details` page for the admin, ill like the admin to se
 - note we will be using the `AssignedEmployeeId` to drill down and get the employee sales reb name
 - but for a sales rep, the seles rep should keep seeing the Accept order button, when cliked, it should get the terminal where that sales rep is assigned to an update the order `SalesRepId,SalesRepName,PosTerminalId,PosTerminalCode,ProductRepositoryId`
 
-- in the `/Sales/PreOrderSchedule` page , the customer should not see the `Collect & Deduct` button on any any oder
-- in the `/Sales/Orders/Details/` page, remove the `Complete Sale & Deduction` button
-- in the `/Dashboard` page , for a Customer user, the order list in the  `Daily Standing Pre-Orders` section should be clikable, and when it's been cliked, it should take the customer user to the `/Sales/PreOrderSchedule/Details` of that oder 
+- in the `/Sales/PreOrderSchedule` page , the customer should not see the `Collect & Deduct` button on any any oder.
 
-- in the `/HR/Employees/Create` page, the `Staff ID / Code` field should auto generate a Employee id
+- in the `/Sales/Orders/Details/` page, remove the `Complete Sale & Deduction` button.
 
-- in the `/HR/Employees/Create` page, i got this error `Please correct the following before saving:The Designation field is required.` but i already selected the a designation in the `Designation / Role` field. What is the problem, pls fix it
+- in the `/Dashboard` page , for a Customer user, the order list in the  `Daily Standing Pre-Orders` section should be clikable, and when it's been cliked, it should take the customer user to the `/Sales/PreOrderSchedule/Details` of that oder.
 
-- in the `/Dashboard` page, the Store manager seems to be having a dummy data in it's dashboard, confirm and clear it then link them to the right source 
+- in the `/HR/Employees/Create` page, the `Staff ID / Code` field should auto generate a Employee id.
+
+- in the `/HR/Employees/Create` page, i got this error `Please correct the following before saving:The Designation field is required.` but i already selected the a designation in the `Designation / Role` field. What is the problem, pls fix it.
+
+- in the `/Dashboard` page, the Store manager seems to be having a dummy data in it's dashboard, confirm and clear it then link them to the right source.
